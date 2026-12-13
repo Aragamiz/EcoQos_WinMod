@@ -1,0 +1,89 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish (e.g. v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Agree on version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = '${{ inputs.tag || github.ref_name }}'
+          $version = $tag -replace '^v', ''
+          $manifest = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$').Matches[0].Groups[1].Value.Trim()
+          if ($manifest -ne $version) { throw "Cargo.toml ($manifest) != tag ($version)" }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Install GNU Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup component add rust-mingw --toolchain stable-x86_64-pc-windows-gnu
+
+      - name: Pin GNU linker
+        shell: pwsh
+        run: |
+          $sysroot = (rustc --print sysroot).Trim()
+          $linker = Join-Path $sysroot 'lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained\x86_64-w64-mingw32-gcc.exe'
+          if (-not (Test-Path $linker)) { throw "missing linker: $linker" }
+          "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=$linker" >> $env:GITHUB_ENV
+
+      - name: Cache MinGW-w64 toolchain
+        uses: actions/cache@v6
+        with:
+          path: build/toolchain
+          key: winlibs-mingw64-${{ runner.os }}-${{ hashFiles('tools/install-mingw.ps1') }}
+
+      - name: Install windres and dlltool/as
+        shell: pwsh
+        run: .\tools\install-mingw.ps1
+
+      - name: Run tests & build release
+        shell: pwsh
+        run: |
+          cargo test --bins
+          if ($LASTEXITCODE -ne 0) { throw "tests failed" }
+          .\build.ps1 -Release
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ steps.version.outputs.tag }}'
+          $version = '${{ steps.version.outputs.version }}'
+          $asset = 'build\obj\release\ecoqos_winmod.exe'
+          $hash = (Get-FileHash $asset -Algorithm SHA256).Hash
+          $size = (Get-Item $asset).Length
+          $notes = "docs/releases/$tag.md"
+          $body = Join-Path $env:RUNNER_TEMP 'release-body.md'
+          if (Test-Path $notes) { Copy-Item $notes $body } else { Set-Content $body "# EcoQoS WinMod $version" -Encoding utf8 }
+          Add-Content $body "`n### Release Asset`n- ``ecoqos_winmod.exe`` ($size bytes)`n- SHA256: ``$hash``"
+          if (gh release view $tag 2>$null) {
+            gh release upload $tag $asset --clobber
+            gh release edit $tag --notes-file $body
+          } else {
+            gh release create $tag $asset --title "EcoQoS WinMod $version" --notes-file $body
+          }

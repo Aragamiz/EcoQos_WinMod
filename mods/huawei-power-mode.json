@@ -1,0 +1,18 @@
+{
+  "id": "huawei-power-mode",
+  "name": "华为 MateBook 性能模式探测（模板）",
+  "brand": "HUAWEI",
+  "version": "1.0.0",
+  "description": "只读读取华为电脑管家性能模式状态（平衡 / 高能）。",
+  "match_manufacturers": ["huawei"],
+  "probe": {
+    "type": "registry",
+    "root": "hklm",
+    "path": "SOFTWARE\\Huawei\\PCManager",
+    "value": "PerformanceMode",
+    "map": {
+      "0": { "tier": "balanced", "label": "平衡模式" },
+      "1": { "tier": "performance", "label": "高能模式" }
+    }
+  }
+}

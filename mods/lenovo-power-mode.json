@@ -1,0 +1,19 @@
+{
+  "id": "lenovo-power-mode",
+  "name": "联想 ThinkBook / 拯救者 电源模式探测（模板）",
+  "brand": "Lenovo",
+  "version": "1.0.0",
+  "description": "只读读取联想智能散热服务状态键值（不同机型键值可能略有差异，可按实机微调）。",
+  "match_manufacturers": ["lenovo"],
+  "probe": {
+    "type": "registry",
+    "root": "hklm",
+    "path": "SOFTWARE\\Lenovo\\SmartStandby",
+    "value": "CurrentThermalMode",
+    "map": {
+      "1": { "tier": "eco", "label": "安静 / 节能" },
+      "2": { "tier": "balanced", "label": "均衡 / 智能" },
+      "3": { "tier": "performance", "label": "野兽 / 极速" }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "mods": [
+    {
+      "id": "xiaomi-ec-mode",
+      "name": "小米笔记本 Fn+K 五档性能模式探测",
+      "brand": "Xiaomi",
+      "version": "1.0.0",
+      "description": "免权限监听 ROOT\\WMI\\HID_EVENT20 (01-16-XX)，识别续航省电 / 静谧 / 智能 / 极速 / 狂暴五档。",
+      "match_manufacturers": ["xiaomi", "timi"],
+      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/xiaomi-ec-mode.json"
+    },
+    {
+      "id": "lenovo-power-mode",
+      "name": "联想 ThinkBook / 拯救者 电源模式探测（模板）",
+      "brand": "Lenovo",
+      "version": "1.0.0",
+      "description": "只读探测联想智能散热模式状态，识别节能 / 自动 / 野兽模式。",
+      "match_manufacturers": ["lenovo"],
+      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/lenovo-power-mode.json"
+    },
+    {
+      "id": "asus-power-mode",
+      "name": "华硕 / ROG 性能模式探测（模板）",
+      "brand": "ASUS",
+      "version": "1.0.0",
+      "description": "只读探测华硕静音 / 性能 / 增强模式状态。",
+      "match_manufacturers": ["asus", "asustek"],
+      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/asus-power-mode.json"
+    },
+    {
+      "id": "huawei-power-mode",
+      "name": "华为 MateBook 性能模式探测（模板）",
+      "brand": "HUAWEI",
+      "version": "1.0.0",
+      "description": "只读探测华为电脑管家平衡 / 高能模式状态。",
+      "match_manufacturers": ["huawei"],
+      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/huawei-power-mode.json"
+    }
+  ]
+}

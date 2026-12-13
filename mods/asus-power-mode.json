@@ -1,0 +1,19 @@
+{
+  "id": "asus-power-mode",
+  "name": "华硕 / ROG 性能模式探测（模板）",
+  "brand": "ASUS",
+  "version": "1.0.0",
+  "description": "只读读取华硕性能档位键值（静音 / 平衡 / 增强）。",
+  "match_manufacturers": ["asus", "asustek"],
+  "probe": {
+    "type": "registry",
+    "root": "hkcu",
+    "path": "Software\\ASUS\\ArmouryCrate",
+    "value": "PerformanceMode",
+    "map": {
+      "2": { "tier": "eco", "label": "安静模式" },
+      "0": { "tier": "balanced", "label": "平衡模式" },
+      "1": { "tier": "performance", "label": "增强模式" }
+    }
+  }
+}

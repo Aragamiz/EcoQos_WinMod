@@ -1,0 +1,21 @@
+{
+  "id": "xiaomi-ec-mode",
+  "name": "小米笔记本 Fn+K 五档性能模式探测",
+  "brand": "Xiaomi",
+  "version": "1.0.0",
+  "description": "免权限监听 ROOT\\WMI\\HID_EVENT20 的 01-16-XX 广播，精准识别续航省电、静谧、智能、极速与狂暴五档。",
+  "match_manufacturers": ["xiaomi", "timi"],
+  "probe": {
+    "type": "wmi_event",
+    "namespace": "ROOT\\WMI",
+    "class": "HID_EVENT20",
+    "property": "EventDetail",
+    "map": {
+      "01-16-0A": { "tier": "eco", "label": "续航省电" },
+      "01-16-02": { "tier": "eco", "label": "静谧模式" },
+      "01-16-09": { "tier": "balanced", "label": "智能模式" },
+      "01-16-03": { "tier": "performance", "label": "极速模式" },
+      "01-16-04": { "tier": "performance", "label": "狂暴模式" }
+    }
+  }
+}

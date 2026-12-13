@@ -1,0 +1,6 @@
+/build/
+/target/
+*.log
+*.pdb
+.DS_Store
+Thumbs.db
