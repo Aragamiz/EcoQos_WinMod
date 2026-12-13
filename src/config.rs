@@ -11,7 +11,7 @@ use crate::topology::CoreTier;
 pub const OSD_HOLD_DEFAULT_MS: u32 = 5_000;
 pub const OSD_HOLD_RANGE: (u32, u32) = (1_000, 20_000);
 pub const DEFAULT_MOD_REGISTRY_URL: &str =
-    "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/registry.json";
+    "https://raw.githubusercontent.com/Aragamiz/EcoQos_WinMod/main/mods/registry.json";
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(default)]

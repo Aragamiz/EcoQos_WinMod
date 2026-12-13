@@ -67,6 +67,7 @@ pub struct PhysicalCoreView {
     pub logical_indices: Vec<u8>,
     pub llc_index: u8,
     pub efficiency_class: u8,
+    #[allow(dead_code)]
     pub scheduling_class: u8,
     pub auto_tier: CoreTier,
     pub effective_tier: CoreTier,

@@ -99,7 +99,7 @@ fn already_running() -> bool {
         Ok(handle) => {
             let existing = unsafe { GetLastError() } == ERROR_ALREADY_EXISTS;
             if !existing {
-                std::mem::forget(handle);
+                let _ = handle;
             }
             existing
         }

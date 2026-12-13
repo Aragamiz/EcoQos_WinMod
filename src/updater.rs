@@ -15,9 +15,9 @@ use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 pub const REPO_OWNER: &str = "Aragamiz";
-pub const REPO_NAME: &str = "EcoQoS_WinMod";
-pub const REPO_URL: &str = "https://github.com/Aragamiz/EcoQoS_WinMod";
-pub const RELEASES_URL: &str = "https://github.com/Aragamiz/EcoQoS_WinMod/releases";
+pub const REPO_NAME: &str = "EcoQos_WinMod";
+pub const REPO_URL: &str = "https://github.com/Aragamiz/EcoQos_WinMod";
+pub const RELEASES_URL: &str = "https://github.com/Aragamiz/EcoQos_WinMod/releases";
 
 const MAX_RESPONSE_BYTES: usize = 512 * 1024;
 

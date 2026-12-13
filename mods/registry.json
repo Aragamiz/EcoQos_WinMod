@@ -7,7 +7,7 @@
       "version": "1.0.0",
       "description": "免权限监听 ROOT\\WMI\\HID_EVENT20 (01-16-XX)，识别续航省电 / 静谧 / 智能 / 极速 / 狂暴五档。",
       "match_manufacturers": ["xiaomi", "timi"],
-      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/xiaomi-ec-mode.json"
+      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQos_WinMod/main/mods/xiaomi-ec-mode.json"
     },
     {
       "id": "lenovo-power-mode",
@@ -16,7 +16,7 @@
       "version": "1.0.0",
       "description": "只读探测联想智能散热模式状态，识别节能 / 自动 / 野兽模式。",
       "match_manufacturers": ["lenovo"],
-      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/lenovo-power-mode.json"
+      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQos_WinMod/main/mods/lenovo-power-mode.json"
     },
     {
       "id": "asus-power-mode",
@@ -25,7 +25,7 @@
       "version": "1.0.0",
       "description": "只读探测华硕静音 / 性能 / 增强模式状态。",
       "match_manufacturers": ["asus", "asustek"],
-      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/asus-power-mode.json"
+      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQos_WinMod/main/mods/asus-power-mode.json"
     },
     {
       "id": "huawei-power-mode",
@@ -34,7 +34,7 @@
       "version": "1.0.0",
       "description": "只读探测华为电脑管家平衡 / 高能模式状态。",
       "match_manufacturers": ["huawei"],
-      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQoS_WinMod/main/mods/huawei-power-mode.json"
+      "download_url": "https://raw.githubusercontent.com/Aragamiz/EcoQos_WinMod/main/mods/huawei-power-mode.json"
     }
   ]
 }

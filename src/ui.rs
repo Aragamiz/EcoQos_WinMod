@@ -235,7 +235,9 @@ impl SettingsApp {
             } else {
                 mode_label
             };
-            status_row(ui, &live_text, true);
+            ui.horizontal_wrapped(|ui| {
+                status_row(ui, &live_text, true);
+            });
             if !self.status.is_empty() {
                 ui.add_space(4.0);
                 ui.label(egui::RichText::new(&self.status).size(12.0).weak());
@@ -523,28 +525,50 @@ impl SettingsApp {
                 .changed();
             ui.add_space(6.0);
 
-            ui.horizontal(|ui| {
-                ui.label("自动切换模式");
-                egui::ComboBox::from_id_salt("profile-switch-action")
-                    .selected_text(action_text)
-                    .width(260.0)
-                    .show_ui(ui, |ui| {
-                        for (val, label) in [
-                            (ProfileSwitchAction::Direct, "直接切换（自动应用并弹 OSD）"),
-                            (ProfileSwitchAction::Notify, "弹出通知（显示内屏刷新率与 HDR 按钮）"),
-                        ] {
-                            if ui.selectable_label(action == val, label).clicked() && action != val {
-                                action = val;
-                                changed = true;
+            egui::Grid::new("display-settings-grid")
+                .num_columns(2)
+                .spacing(egui::vec2(14.0, 8.0))
+                .show(ui, |ui| {
+                    ui.add_sized(egui::vec2(84.0, 22.0), egui::Label::new("自动切换模式"));
+                    egui::ComboBox::from_id_salt("profile-switch-action")
+                        .selected_text(action_text)
+                        .width(268.0)
+                        .show_ui(ui, |ui| {
+                            for (val, label) in [
+                                (ProfileSwitchAction::Direct, "直接切换（自动应用并弹 OSD）"),
+                                (ProfileSwitchAction::Notify, "弹出通知（显示内屏刷新率与 HDR 按钮）"),
+                            ] {
+                                if ui.selectable_label(action == val, label).clicked() && action != val {
+                                    action = val;
+                                    changed = true;
+                                }
                             }
-                        }
-                    });
-            });
+                        });
+                    ui.end_row();
+
+                    ui.add_sized(egui::vec2(84.0, 22.0), egui::Label::new("切换依据"));
+                    egui::ComboBox::from_id_salt("profile-mode")
+                        .selected_text(mode_text)
+                        .width(268.0)
+                        .show_ui(ui, |ui| {
+                            for (val, label) in [
+                                (ProfileMode::BatterySaver, "节电模式开关（默认）"),
+                                (ProfileMode::AcDc, "插拔电源"),
+                            ] {
+                                if ui.selectable_label(mode == val, label).clicked() && mode != val {
+                                    mode = val;
+                                    changed = true;
+                                }
+                            }
+                        });
+                    ui.end_row();
+                });
             ui.add_space(10.0);
 
             egui::Grid::new("profiles-grid")
                 .num_columns(3)
-                .spacing(egui::vec2(20.0, 12.0))
+                .min_col_width(78.0)
+                .spacing(egui::vec2(18.0, 10.0))
                 .show(ui, |ui| {
                     ui.label(egui::RichText::new("状态").size(12.0).weak());
                     ui.label(egui::RichText::new("内屏刷新率").size(12.0).weak());
@@ -563,25 +587,6 @@ impl SettingsApp {
                     "「插电」档只在插电时使用（避免电池上跑高刷 + HDR）",
                 )
                 .changed();
-
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                ui.label("切换依据");
-                egui::ComboBox::from_id_salt("profile-mode")
-                    .selected_text(mode_text)
-                    .width(170.0)
-                    .show_ui(ui, |ui| {
-                        for (val, label) in [
-                            (ProfileMode::BatterySaver, "节电模式开关（默认）"),
-                            (ProfileMode::AcDc, "插拔电源"),
-                        ] {
-                            if ui.selectable_label(mode == val, label).clicked() && mode != val {
-                                mode = val;
-                                changed = true;
-                            }
-                        }
-                    });
-            });
         });
 
         if changed {
@@ -661,14 +666,18 @@ impl SettingsApp {
         let topo = crate::topology::resolve_current(&self.working.topology);
 
         card(ui, Some("处理器与当前分类"), |ui| {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("处理器").strong());
-                ui.label(format!("{}  ({})", topo.cpu_brand, topo.cpu_vendor));
-            });
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("当前生效拓扑").strong());
-                ui.label(topo.summary());
-            });
+            egui::Grid::new("topo-info-grid")
+                .num_columns(2)
+                .spacing(egui::vec2(14.0, 6.0))
+                .show(ui, |ui| {
+                    ui.label(egui::RichText::new("处理器").strong());
+                    ui.label(format!("{}  ({})", topo.cpu_brand, topo.cpu_vendor));
+                    ui.end_row();
+
+                    ui.label(egui::RichText::new("当前生效拓扑").strong());
+                    ui.label(topo.summary());
+                    ui.end_row();
+                });
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 changed |= ui
@@ -697,6 +706,7 @@ impl SettingsApp {
                 .show(ui, |ui| {
                     egui::Grid::new("cpu-cores-table")
                         .num_columns(6)
+                        .min_col_width(64.0)
                         .striped(true)
                         .spacing(egui::vec2(14.0, 6.0))
                         .show(ui, |ui| {
@@ -865,11 +875,12 @@ impl SettingsApp {
 
         card(ui, Some("从 GitHub 自选拉取品牌插件"), |ui| {
             ui.horizontal(|ui| {
-                ui.label("插件源");
+                ui.add_sized(egui::vec2(48.0, 22.0), egui::Label::new("插件源"));
+                let input_w = (ui.available_width() - 118.0).max(180.0);
                 if ui
                     .add(
                         egui::TextEdit::singleline(&mut self.working.mods.registry_url)
-                            .desired_width((ui.available_width() - 140.0).max(200.0)),
+                            .desired_width(input_w),
                     )
                     .changed()
                 {
@@ -1004,11 +1015,12 @@ impl SettingsApp {
                 .changed();
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label("日志目录");
+                ui.add_sized(egui::vec2(64.0, 22.0), egui::Label::new("日志目录"));
+                let dir_w = (ui.available_width() - 104.0).max(180.0);
                 changed |= ui
                     .add(
                         egui::TextEdit::singleline(&mut self.working.log.directory)
-                            .desired_width(280.0)
+                            .desired_width(dir_w)
                             .hint_text("留空 = %LOCALAPPDATA%\\EcoQoS_WinMod"),
                     )
                     .changed();
@@ -1053,25 +1065,29 @@ impl SettingsApp {
         );
 
         card(ui, Some("软件与设备信息"), |ui| {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("当前版本").strong());
-                ui.label(concat!("v", env!("CARGO_PKG_VERSION")));
-            });
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("设备型号").strong());
-                ui.label(format!("{mfr} · {model}"));
-            });
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("处理器拓扑").strong());
-                ui.label(format!("{}  —  {}", topo.cpu_brand, topo.summary()));
-            });
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("GitHub 仓库").strong());
-                if ui.link(crate::updater::REPO_URL).clicked() {
-                    crate::updater::open_url(crate::updater::REPO_URL);
-                }
-            });
-            ui.add_space(6.0);
+            egui::Grid::new("about-info-grid")
+                .num_columns(2)
+                .spacing(egui::vec2(14.0, 6.0))
+                .show(ui, |ui| {
+                    ui.label(egui::RichText::new("当前版本").strong());
+                    ui.label(concat!("v", env!("CARGO_PKG_VERSION")));
+                    ui.end_row();
+
+                    ui.label(egui::RichText::new("设备型号").strong());
+                    ui.label(format!("{mfr} · {model}"));
+                    ui.end_row();
+
+                    ui.label(egui::RichText::new("处理器拓扑").strong());
+                    ui.label(format!("{}  —  {}", topo.cpu_brand, topo.summary()));
+                    ui.end_row();
+
+                    ui.label(egui::RichText::new("GitHub 仓库").strong());
+                    if ui.link(crate::updater::REPO_URL).clicked() {
+                        crate::updater::open_url(crate::updater::REPO_URL);
+                    }
+                    ui.end_row();
+                });
+            ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 if ui.button("打开 GitHub 主页").clicked() {
                     crate::updater::open_url(crate::updater::REPO_URL);
@@ -1372,7 +1388,7 @@ fn profile_row(
 ) {
     ui.label(egui::RichText::new(name).strong().size(12.5));
 
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         if ui.selectable_label(profile.refresh == 0, "不动").clicked() && profile.refresh != 0 {
             profile.refresh = 0;
             *changed = true;

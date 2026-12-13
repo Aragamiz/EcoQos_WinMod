@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to build and publish (e.g. v0.1.0)
+        description: Existing tag to build and publish (e.g. v0.1.0-beta.1)
         required: true
         type: string
 
@@ -77,13 +77,23 @@ jobs:
           $asset = 'build\obj\release\ecoqos_winmod.exe'
           $hash = (Get-FileHash $asset -Algorithm SHA256).Hash
           $size = (Get-Item $asset).Length
+          $fileVersion = (Get-Item $asset).VersionInfo.FileVersion
           $notes = "docs/releases/$tag.md"
           $body = Join-Path $env:RUNNER_TEMP 'release-body.md'
           if (Test-Path $notes) { Copy-Item $notes $body } else { Set-Content $body "# EcoQoS WinMod $version" -Encoding utf8 }
-          Add-Content $body "`n### Release Asset`n- ``ecoqos_winmod.exe`` ($size bytes)`n- SHA256: ``$hash``"
+          Add-Content $body "`n### Release Asset`n- ``ecoqos_winmod.exe`` ($size bytes)`n- SHA256: ``$hash```n- FileVersion: ``$fileVersion``"
+          $isPrerelease = $version -match '-'
           if (gh release view $tag 2>$null) {
             gh release upload $tag $asset --clobber
-            gh release edit $tag --notes-file $body
+            if ($isPrerelease) {
+              gh release edit $tag --notes-file $body --prerelease
+            } else {
+              gh release edit $tag --notes-file $body --prerelease=false
+            }
           } else {
-            gh release create $tag $asset --title "EcoQoS WinMod $version" --notes-file $body
+            if ($isPrerelease) {
+              gh release create $tag $asset --title "EcoQoS WinMod $version" --notes-file $body --prerelease
+            } else {
+              gh release create $tag $asset --title "EcoQoS WinMod $version" --notes-file $body
+            }
           }
