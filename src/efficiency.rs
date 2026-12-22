@@ -69,9 +69,9 @@ fn core_bound() -> &'static Mutex<HashMap<u32, (CoreGroup, CoreBindMode)>> {
     BOUND.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn low_power_bg_bound() -> &'static Mutex<HashSet<u32>> {
-    static BG: OnceLock<Mutex<HashSet<u32>>> = OnceLock::new();
-    BG.get_or_init(|| Mutex::new(HashSet::new()))
+fn bg_core_bound() -> &'static Mutex<HashMap<u32, CoreGroup>> {
+    static BG: OnceLock<Mutex<HashMap<u32, CoreGroup>>> = OnceLock::new();
+    BG.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 pub fn spawn(shared: Arc<Shared>) {
@@ -86,6 +86,7 @@ pub fn spawn(shared: Arc<Shared>) {
 fn run(shared: Arc<Shared>) {
     let mut active = false;
     let mut eco_active = false;
+    let mut prev_target_code: u8 = 0;
     loop {
         let (eff_cfg, topo_cfg) = match shared.config.read() {
             Ok(config) => (config.efficiency.clone(), config.topology.clone()),
@@ -94,15 +95,16 @@ fn run(shared: Arc<Shared>) {
 
         std::thread::sleep(Duration::from_millis(eff_cfg.interval_ms as u64));
 
-        let on_battery = crate::display::on_battery().unwrap_or(false);
-        if !eff_cfg.enabled || (eff_cfg.only_on_battery && !on_battery) {
+        if !eff_cfg.enabled {
             if active {
                 active = false;
                 eco_active = false;
+                prev_target_code = 0;
                 let restored = clear_throttled();
                 crate::log::line(&format!("efficiency: stopped, restored {restored} process(es)"));
             }
             shared.set_efficiency_count(0);
+            shared.set_eco_bg_target(0);
             shared.set_core_rule_count(0);
             continue;
         }
@@ -111,8 +113,13 @@ fn run(shared: Arc<Shared>) {
         let (core_count, p_core_pids, all_rule_pids) = sweep_core_rules(&eff_cfg.core_rules, &topo);
         shared.set_core_rule_count(core_count);
 
-        if eff_cfg.eco_qos_enabled {
-            let vendor_eco = shared.vendor_power_tier() == VendorPowerTier::Eco;
+        let on_battery = crate::display::on_battery().unwrap_or(false);
+        let run_eco_now = eff_cfg.eco_qos_enabled && (on_battery || eff_cfg.eco_qos_on_ac);
+
+        if run_eco_now {
+            let vendor_eco = on_battery && shared.vendor_power_tier() == VendorPowerTier::Eco;
+            let win_saver = crate::display::battery_saver_on().unwrap_or(false);
+            let battery_pct = crate::display::battery_percent();
             let low_power_active = eff_cfg.prefer_lpe_for_background
                 && evaluate_lpe_conditions(
                     eff_cfg.lpe_on_battery,
@@ -120,24 +127,53 @@ fn run(shared: Arc<Shared>) {
                     eff_cfg.lpe_on_dc_power_saving,
                     eff_cfg.lpe_on_battery_below,
                     eff_cfg.lpe_battery_threshold,
-                    eff_cfg.lpe_match_all,
                     on_battery,
-                    crate::display::battery_saver_on().unwrap_or(false),
+                    win_saver,
                     vendor_eco,
-                    crate::display::battery_percent(),
+                    battery_pct,
                 );
 
+            let (target_group, target_code) = if low_power_active {
+                match topo.low_power_group() {
+                    Some(CoreGroup::Lpe) => (Some(CoreGroup::Lpe), 2u8),
+                    Some(CoreGroup::E) => (Some(CoreGroup::E), 1u8),
+                    _ => (None, 3u8),
+                }
+            } else if !topo.ids_for(CoreGroup::E).is_empty() {
+                (Some(CoreGroup::E), 1u8)
+            } else {
+                (None, 3u8)
+            };
+
+            if target_code != prev_target_code {
+                prev_target_code = target_code;
+                let label = match target_code {
+                    1 => "E cores",
+                    2 => "LPE cores",
+                    _ => "EcoQoS only",
+                };
+                crate::log::line(&format!(
+                    "efficiency: background target -> {label} (battery={on_battery}, win_saver={win_saver}, vendor_eco={vendor_eco}, pct={battery_pct:?})"
+                ));
+            }
+
             let ignore: HashSet<String> = eff_cfg.ignore.iter().map(|n| key_of(n)).collect();
-            let count = sweep_eco_qos(&ignore, &p_core_pids, &all_rule_pids, low_power_active, &topo);
+            let count = sweep_eco_qos(&ignore, &p_core_pids, &all_rule_pids, target_group, &topo);
             shared.set_efficiency_count(count);
+            shared.set_eco_bg_target(target_code);
             eco_active = true;
         } else {
-            if eco_active {
+            if eco_active || prev_target_code != 0 {
                 eco_active = false;
+                prev_target_code = 0;
                 let restored = clear_eco_qos_only(&all_rule_pids, topo.all_mask);
-                crate::log::line(&format!("efficiency: EcoQoS disabled, restored {restored} process(es)"));
+                crate::log::line(&format!(
+                    "efficiency: background EcoQoS paused (enabled={}, battery={on_battery}, on_ac={}), restored {restored} process(es)",
+                    eff_cfg.eco_qos_enabled, eff_cfg.eco_qos_on_ac
+                ));
             }
             shared.set_efficiency_count(0);
+            shared.set_eco_bg_target(0);
         }
 
         if !active {
@@ -340,7 +376,7 @@ fn sweep_core_rules(rules: &[CoreRule], topo: &CpuTopology) -> (usize, HashSet<u
         .collect();
 
     if active_rules.is_empty() {
-        clear_core_bound(topo.all_mask);
+        clear_explicit_core_rules(topo.all_mask);
         return (0, HashSet::new(), HashSet::new());
     }
 
@@ -476,7 +512,7 @@ fn restore_core_binding(pid: u32, prev_mode: CoreBindMode, all_mask: usize) {
     }
 }
 
-fn clear_core_bound(all_mask: usize) -> usize {
+fn clear_explicit_core_rules(all_mask: usize) -> usize {
     let mut restored = 0;
     if let Ok(mut guard) = core_bound().lock() {
         for (pid, (_, prev_mode)) in guard.drain() {
@@ -484,8 +520,13 @@ fn clear_core_bound(all_mask: usize) -> usize {
             restored += 1;
         }
     }
-    if let Ok(mut bg) = low_power_bg_bound().lock() {
-        for pid in bg.drain() {
+    restored
+}
+
+fn clear_core_bound(all_mask: usize) -> usize {
+    let mut restored = clear_explicit_core_rules(all_mask);
+    if let Ok(mut bg) = bg_core_bound().lock() {
+        for (pid, _) in bg.drain() {
             restore_core_binding(pid, CoreBindMode::Prefer, all_mask);
             restored += 1;
         }
@@ -497,7 +538,7 @@ fn sweep_eco_qos(
     ignore: &HashSet<String>,
     p_exempt: &HashSet<u32>,
     all_rule_pids: &HashSet<u32>,
-    prefer_low_power_bg: bool,
+    target_group: Option<CoreGroup>,
     topo: &CpuTopology,
 ) -> usize {
     let foreground = foreground_pid();
@@ -524,25 +565,22 @@ fn sweep_eco_qos(
         }
     }
 
-    let low_group = topo.low_power_group();
-    if let Ok(mut bg) = low_power_bg_bound().lock() {
-        let mut next_bg = HashSet::new();
-        if prefer_low_power_bg {
-            if let Some(group) = low_group {
-                for &pid in &applied {
-                    if all_rule_pids.contains(&pid) {
-                        continue;
-                    }
-                    if bg.contains(&pid)
-                        || apply_core_binding(pid, group, CoreBindMode::Prefer, topo)
-                    {
-                        next_bg.insert(pid);
-                    }
+    if let Ok(mut bg) = bg_core_bound().lock() {
+        let mut next_bg: HashMap<u32, CoreGroup> = HashMap::new();
+        if let Some(group) = target_group {
+            for &pid in &applied {
+                if all_rule_pids.contains(&pid) {
+                    continue;
+                }
+                if bg.get(&pid) == Some(&group)
+                    || apply_core_binding(pid, group, CoreBindMode::Prefer, topo)
+                {
+                    next_bg.insert(pid, group);
                 }
             }
         }
-        for &pid in bg.iter() {
-            if !next_bg.contains(&pid) && !all_rule_pids.contains(&pid) {
+        for (&pid, _) in bg.iter() {
+            if !next_bg.contains_key(&pid) && !all_rule_pids.contains(&pid) {
                 restore_core_binding(pid, CoreBindMode::Prefer, topo.all_mask);
             }
         }
@@ -564,8 +602,8 @@ fn sweep_eco_qos(
 
 fn clear_eco_qos_only(all_rule_pids: &HashSet<u32>, all_mask: usize) -> usize {
     let mut restored = 0;
-    if let Ok(mut bg) = low_power_bg_bound().lock() {
-        for pid in bg.drain() {
+    if let Ok(mut bg) = bg_core_bound().lock() {
+        for (pid, _) in bg.drain() {
             if !all_rule_pids.contains(&pid) {
                 restore_core_binding(pid, CoreBindMode::Prefer, all_mask);
             }
@@ -600,7 +638,11 @@ fn set_throttle(pid: u32, on: bool) -> bool {
         };
         let state = PROCESS_POWER_THROTTLING_STATE {
             Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-            ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+            ControlMask: if on {
+                PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+            } else {
+                0
+            },
             StateMask: if on {
                 PROCESS_POWER_THROTTLING_EXECUTION_SPEED
             } else {
@@ -687,21 +729,23 @@ fn evaluate_lpe_conditions(
     on_dc_saving_cond: bool,
     on_below_cond: bool,
     threshold: u8,
-    match_all: bool,
     is_on_battery: bool,
     is_saver_on: bool,
     is_vendor_eco: bool,
     battery_pct: Option<u8>,
 ) -> bool {
+    if !is_on_battery {
+        return false;
+    }
     let mut results = Vec::with_capacity(4);
     if on_battery_cond {
-        results.push(is_on_battery);
+        results.push(true);
     }
     if on_saver_cond {
         results.push(is_saver_on);
     }
     if on_dc_saving_cond {
-        results.push(is_on_battery && (is_saver_on || is_vendor_eco));
+        results.push(is_vendor_eco);
     }
     if on_below_cond {
         results.push(battery_pct.map(|p| p <= threshold).unwrap_or(false));
@@ -709,9 +753,5 @@ fn evaluate_lpe_conditions(
     if results.is_empty() {
         return true;
     }
-    if match_all {
-        results.into_iter().all(|v| v)
-    } else {
-        results.into_iter().any(|v| v)
-    }
+    results.into_iter().any(|v| v)
 }

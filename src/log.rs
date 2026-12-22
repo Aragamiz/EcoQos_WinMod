@@ -89,6 +89,7 @@ pub fn set_directory(directory: &Path) {
 }
 
 /// Where the log is currently going.
+#[allow(dead_code)]
 pub fn path() -> PathBuf {
     let sink = sink();
     match sink.lock() {
@@ -98,6 +99,7 @@ pub fn path() -> PathBuf {
 }
 
 /// Empty the current log file, keeping the handle open so logging continues.
+#[allow(dead_code)]
 pub fn clear() {
     let handle = sink();
     if let Ok(mut sink) = handle.lock() {

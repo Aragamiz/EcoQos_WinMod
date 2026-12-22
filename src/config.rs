@@ -187,19 +187,23 @@ impl Default for CoreRule {
     }
 }
 
+fn default_true_eco() -> bool {
+    true
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct EfficiencyConfig {
     pub enabled: bool,
     pub eco_qos_enabled: bool,
-    pub only_on_battery: bool,
+    #[serde(default = "default_true_eco")]
+    pub eco_qos_on_ac: bool,
     pub prefer_lpe_for_background: bool,
     pub lpe_on_battery: bool,
     pub lpe_on_battery_saver: bool,
     pub lpe_on_dc_power_saving: bool,
     pub lpe_on_battery_below: bool,
     pub lpe_battery_threshold: u8,
-    pub lpe_match_all: bool,
     pub ignore: Vec<String>,
     pub interval_ms: u32,
     pub core_rules: Vec<CoreRule>,
@@ -210,14 +214,13 @@ impl Default for EfficiencyConfig {
         Self {
             enabled: true,
             eco_qos_enabled: true,
-            only_on_battery: false,
+            eco_qos_on_ac: true,
             prefer_lpe_for_background: false,
             lpe_on_battery: false,
             lpe_on_battery_saver: false,
             lpe_on_dc_power_saving: false,
             lpe_on_battery_below: false,
             lpe_battery_threshold: 50,
-            lpe_match_all: false,
             ignore: Vec::new(),
             interval_ms: 2000,
             core_rules: Vec::new(),

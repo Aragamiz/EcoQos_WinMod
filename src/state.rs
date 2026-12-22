@@ -53,6 +53,9 @@ pub struct Shared {
     pub autostart_toggle_requested: AtomicBool,
     pub console_toggle_requested: AtomicBool,
     pub efficiency_count: AtomicUsize,
+    /// Current background EcoQoS target core group (`0` = idle/paused, `1` = E cores,
+    /// `2` = LPE cores, `3` = pure EcoQoS without E/LPE preference).
+    pub eco_bg_target: AtomicU8,
     pub core_rule_count: AtomicUsize,
     /// Normalized power tier from active vendor/Windows power-mode probe (`VendorPowerTier as u8`).
     pub vendor_power_tier: AtomicU8,
@@ -78,6 +81,7 @@ impl Shared {
             autostart_toggle_requested: AtomicBool::new(false),
             console_toggle_requested: AtomicBool::new(false),
             efficiency_count: AtomicUsize::new(0),
+            eco_bg_target: AtomicU8::new(0),
             core_rule_count: AtomicUsize::new(0),
             vendor_power_tier: AtomicU8::new(VendorPowerTier::Unknown as u8),
             vendor_power_label: Mutex::new(String::new()),
@@ -112,6 +116,19 @@ impl Shared {
 
     pub fn efficiency_count(&self) -> usize {
         self.efficiency_count.load(Ordering::SeqCst)
+    }
+
+    pub fn set_eco_bg_target(&self, code: u8) {
+        self.eco_bg_target.store(code, Ordering::SeqCst);
+    }
+
+    pub fn eco_bg_target_label(&self) -> &'static str {
+        match self.eco_bg_target.load(Ordering::SeqCst) {
+            1 => "E 核优先",
+            2 => "LPE 核优先",
+            3 => "纯 EcoQoS",
+            _ => "未接管",
+        }
     }
 
     pub fn set_core_rule_count(&self, count: usize) {

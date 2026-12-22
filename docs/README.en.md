@@ -10,11 +10,11 @@
 
 Intel & AMD Hybrid Core Detection + Manual P / E / LPE Override · Windows 11 EcoQoS & Per-App Core Scheduling · Dynamic Internal Display Switching (Direct / Interactive Notice) · Pluggable Vendor Power-Mode Mods · Native WinHTTP Updater
 
-[**Releases**](https://github.com/Aragamiz/EcoQos_WinMod/releases) · [**v0.1.0-beta.1 Notes**](./releases/v0.1.0-beta.1.md) · [**Mod Registry**](../mods/registry.json) · [**Issues**](https://github.com/Aragamiz/EcoQos_WinMod/issues)
+[**Releases**](https://github.com/Aragamiz/EcoQos_WinMod/releases) · [**v0.1.0-beta.2 Notes**](./releases/v0.1.0-beta.2.md) · [**Mod Registry**](../mods/registry.json) · [**Issues**](https://github.com/Aragamiz/EcoQos_WinMod/issues)
 
 <p>
   <a href="https://github.com/Aragamiz/EcoQos_WinMod/releases"><img src="https://img.shields.io/github/v/release/Aragamiz/EcoQos_WinMod?include_prereleases&style=flat-square&color=3186ff&label=Release" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/Version-0.1.0--beta.1-0f172a?style=flat-square" alt="Version 0.1.0-beta.1" />
+  <img src="https://img.shields.io/badge/Version-0.1.0--beta.2-0f172a?style=flat-square" alt="Version 0.1.0-beta.2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20x64-1e293b?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/CPU-Intel%20%7C%20AMD%20Hybrid-0891b2?style=flat-square" alt="CPU Support" />
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-2563eb?style=flat-square" alt="License: GPL-3.0" /></a>

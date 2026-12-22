@@ -395,7 +395,7 @@ dependencies = [
 
 [[package]]
 name = "ecoqos_winmod"
-version = "0.1.0-beta.1"
+version = "0.1.0-beta.2"
 dependencies = [
  "eframe",
  "serde",

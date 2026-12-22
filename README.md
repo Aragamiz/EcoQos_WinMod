@@ -10,11 +10,11 @@
 
 Intel / AMD 通用核心拓扑自动识别 & 手动指定 P / E / LPE · Windows 11 EcoQoS & 单独核心调度 · 内屏动态刷新率与 HDR 切换（直切 / 交互通知）· 多品牌电源模式插件 Mod（GitHub 自选拉取）· 原生 WinHTTP 检查更新
 
-[**版本发布 (Releases)**](https://github.com/Aragamiz/EcoQos_WinMod/releases) · [**v0.1.0-beta.1 更新日志**](./docs/releases/v0.1.0-beta.1.md) · [**品牌插件清单**](./mods/registry.json) · [**问题反馈 (Issues)**](https://github.com/Aragamiz/EcoQos_WinMod/issues)
+[**版本发布 (Releases)**](https://github.com/Aragamiz/EcoQos_WinMod/releases) · [**v0.1.0-beta.2 更新日志**](./docs/releases/v0.1.0-beta.2.md) · [**品牌插件清单**](./mods/registry.json) · [**问题反馈 (Issues)**](https://github.com/Aragamiz/EcoQos_WinMod/issues)
 
 <p>
   <a href="https://github.com/Aragamiz/EcoQos_WinMod/releases"><img src="https://img.shields.io/github/v/release/Aragamiz/EcoQos_WinMod?include_prereleases&style=flat-square&color=3186ff&label=Release" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/Version-0.1.0--beta.1-0f172a?style=flat-square" alt="Version 0.1.0-beta.1" />
+  <img src="https://img.shields.io/badge/Version-0.1.0--beta.2-0f172a?style=flat-square" alt="Version 0.1.0-beta.2" />
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20x64-1e293b?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/CPU-Intel%20%7C%20AMD%20Hybrid-0891b2?style=flat-square" alt="CPU Support" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-2563eb?style=flat-square" alt="License: GPL-3.0" /></a>
@@ -115,7 +115,7 @@ Intel / AMD 通用核心拓扑自动识别 & 手动指定 P / E / LPE · Windows
 #### 目录结构
 ```text
 EcoQoS_WinMod/
-├── Cargo.toml / Cargo.lock        # 项目清单与依赖锁（v0.1.0-beta.1）
+├── Cargo.toml / Cargo.lock        # 项目清单与依赖锁（v0.1.0-beta.2）
 ├── build.rs / build.ps1 / build.cmd
 ├── assets/                        # Eco 棱镜渐变图标 (.png / .ico) 与 .rc 资源
 ├── .github/workflows/release.yml  # Tag 自动发布 CI（自动识别 beta pre-release）

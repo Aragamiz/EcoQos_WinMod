@@ -275,15 +275,12 @@ impl SettingsApp {
 
             if eff.enabled {
                 ui.add_space(4.0);
-                changed |= ui
-                    .checkbox(&mut eff.only_on_battery, "只在电池供电时启用")
-                    .changed();
-                ui.add_space(4.0);
                 hint(
                     ui,
                     &format!(
-                        "当前生效：EcoQoS 后台 {} 个进程   ·   单独核心调度 {} 个进程（含子进程）",
+                        "当前生效：EcoQoS 后台 {} 个进程（目标：{}）   ·   单独核心调度 {} 个进程（含子进程）",
                         self.shared.efficiency_count(),
+                        self.shared.eco_bg_target_label(),
                         self.shared.core_rule_count(),
                     ),
                 );
@@ -296,7 +293,7 @@ impl SettingsApp {
                 changed |= ui
                     .checkbox(
                         &mut eff.eco_qos_enabled,
-                        "自动将不在前台的有窗口程序设为 Windows 11「效率模式」（切回前台立即恢复）",
+                        "自动将不在前台的有窗口程序设为 Windows 11「效率模式」（默认优先使用 E 核，切回前台立即恢复）",
                     )
                     .changed();
 
@@ -304,24 +301,38 @@ impl SettingsApp {
                     ui.indent("eco-options", |ui| {
                         changed |= ui
                             .checkbox(
+                                &mut eff.eco_qos_on_ac,
+                                "插电时启用后台 EcoQoS（后台默认优先 E 核；取消勾选则插电时不接管 EcoQoS）",
+                            )
+                            .on_hover_text(
+                                "开启后，插电与电池都会将后台有窗口程序压入 EcoQoS 并通过 CpuSets 软优先调度到 E 核（无 E 核机型自动回退为纯 EcoQoS）；取消勾选则插电时不接管 EcoQoS",
+                            )
+                            .changed();
+
+                        ui.add_space(4.0);
+                        changed |= ui
+                            .checkbox(
                                 &mut eff.prefer_lpe_for_background,
-                                format!("强制后台进程优先使用 {low_power_label}（切回前台自动恢复）"),
+                                format!("拔电时强制后台进程优先使用 {low_power_label}（插电自动切回 E 核，切回前台立即恢复）"),
+                            )
+                            .on_hover_text(
+                                "仅在电池供电时生效：满足下方任一勾选条件时，将后台窗口程序切换为低功耗核软优先；不满足或插上电源后自动恢复",
                             )
                             .changed();
 
                         if eff.prefer_lpe_for_background {
                             ui.indent("lpe-cond", |ui| {
-                                hint(ui, "触发条件（可多选共存；全不勾选 = 始终开启）：");
+                                hint(ui, "触发条件（仅拔电时判断；满足任一勾选条件即切到低功耗核，全不勾选 = 拔电即开启）：");
                                 ui.horizontal_wrapped(|ui| {
                                     changed |= ui.checkbox(&mut eff.lpe_on_battery, "电池供电时").changed();
                                     ui.add_space(8.0);
                                     changed |= ui
-                                        .checkbox(&mut eff.lpe_on_battery_saver, "节电模式开启时")
+                                        .checkbox(&mut eff.lpe_on_battery_saver, "系统节电模式开启时")
                                         .changed();
                                     ui.add_space(8.0);
                                     changed |= ui
-                                        .checkbox(&mut eff.lpe_on_dc_power_saving, "拔电+省电双模式")
-                                        .on_hover_text("拔掉电源且处于 Windows 节电模式或品牌插件探测为「省电/静谧」档时触发")
+                                        .checkbox(&mut eff.lpe_on_dc_power_saving, "拔电省电模式（品牌插件省电档）")
+                                        .on_hover_text("拔掉电源且品牌插件（如小米 EC 0x0A）探测为「省电/续航」档时触发")
                                         .changed();
                                     ui.add_space(8.0);
                                     changed |= ui
@@ -340,22 +351,6 @@ impl SettingsApp {
                                             eff.lpe_battery_threshold = pct.clamp(5, 100) as u8;
                                             changed = true;
                                         }
-                                    });
-                                }
-
-                                let count = eff.lpe_on_battery as u8
-                                    + eff.lpe_on_battery_saver as u8
-                                    + eff.lpe_on_dc_power_saving as u8
-                                    + eff.lpe_on_battery_below as u8;
-                                if count >= 2 {
-                                    ui.horizontal_wrapped(|ui| {
-                                        ui.label(egui::RichText::new("多条件关系").size(12.0).weak());
-                                        changed |= ui
-                                            .radio_value(&mut eff.lpe_match_all, false, "满足任一条件即触发")
-                                            .changed();
-                                        changed |= ui
-                                            .radio_value(&mut eff.lpe_match_all, true, "需同时满足所有已选条件")
-                                            .changed();
                                     });
                                 }
                             });
